@@ -3,7 +3,7 @@
 ## Complete AI-Powered Mandarin Learning Platform
 
 ### Quick Start:
-1. Open in VSCode: code .
+1. Open in VSCode
 2. Reopen in Dev Container when prompted
 3. Run: docker-compose -f docker-compose.dev.yml up -d
 4. Access backend: http://localhost:5000
