@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openmandarin-backend
+  labels:
+    app: openmandarin
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: openmandarin-backend
+  template:
+    metadata:
+      labels:
+        app: openmandarin-backend
+    spec:
+      containers:
+      - name: backend
+        image: openmandarin-backend:latest
+        ports:
+        - containerPort: 5000
+        env:
+        - name: ENVIRONMENT
+          value: "production"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openmandarin-service
+spec:
+  selector:
+    app: openmandarin-backend
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 5000
+  type: LoadBalancer

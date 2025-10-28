@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenMandarin AI</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #5a6fd8;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .result {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            min-height: 50px;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            text-align: center;
+        }
+        .connected {
+            background: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .word-item {
+            background: #e9ecef;
+            padding: 8px;
+            margin: 5px 0;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 OpenMandarin AI</h1>
+            <p>AI-Powered Mandarin Learning Platform</p>
+        </div>
+
+        <div class="dashboard">
+            <div class="card">
+                <h3>📊 API Status</h3>
+                <button onclick="checkAPI()">Check Connection</button>
+                <div id="apiStatus" class="result">Status: Unknown</div>
+            </div>
+
+            <div class="card">
+                <h3>🔤 Translation</h3>
+                <input type="text" id="translateInput" placeholder="Enter English" value="Hello">
+                <select id="levelSelect">
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                </select>
+                <button onclick="translateText()">Translate</button>
+                <div id="translateResult" class="result">Enter text and click Translate</div>
+            </div>
+
+            <div class="card">
+                <h3>🎵 Tone Analysis</h3>
+                <p>Get AI feedback on Mandarin tones</p>
+                <button onclick="analyzeTone()">Analyze Tone</button>
+                <div id="toneResult" class="result">Click to analyze tone pronunciation</div>
+            </div>
+
+            <div class="card">
+                <h3>📚 Practice Words</h3>
+                <button onclick="getPracticeWords()">Load Words</button>
+                <div id="wordsResult" class="result">Click to load practice words</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+
+        async function checkAPI() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                document.getElementById('apiStatus').innerHTML = 
+                    `<div class="status connected">✅ Connected: ${data.status} - ${data.service}</div>`;
+            } catch (error) {
+                document.getElementById('apiStatus').innerHTML = 
+                    `<div class="status error">❌ Connection Failed: ${error.message}</div>`;
+            }
+        }
+
+        async function translateText() {
+            const text = document.getElementById('translateInput').value;
+            const level = document.getElementById('levelSelect').value;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/translate`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({text: text, level: level})
+                });
+                const data = await response.json();
+                
+                document.getElementById('translateResult').innerHTML = `
+                    <strong>English:</strong> ${data.translation.english}<br>
+                    <strong>Mandarin:</strong> ${data.translation.mandarin}<br>
+                    <strong>Pinyin:</strong> ${data.translation.pinyin}<br>
+                    <strong>Level:</strong> ${data.level}
+                `;
+            } catch (error) {
+                document.getElementById('translateResult').innerHTML = 
+                    `<div class="status error">Translation failed: ${error.message}</div>`;
+            }
+        }
+
+        async function analyzeTone() {
+            try {
+                const response = await fetch(`${API_BASE}/api/tone/analyze`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({})
+                });
+                const data = await response.json();
+                const result = data.data;
+                
+                document.getElementById('toneResult').innerHTML = `
+                    <strong>Detected Tone:</strong> ${result.detected_tone}<br>
+                    <strong>Confidence:</strong> ${(result.confidence * 100).toFixed(1)}%<br>
+                    <strong>Example:</strong> ${result.pinyin} (${result.character}) - "${result.meaning}"<br>
+                    <strong>Feedback:</strong> ${result.feedback}
+                `;
+            } catch (error) {
+                document.getElementById('toneResult').innerHTML = 
+                    `<div class="status error">Tone analysis failed: ${error.message}</div>`;
+            }
+        }
+
+        async function getPracticeWords() {
+            try {
+                const response = await fetch(`${API_BASE}/api/practice/words`);
+                const data = await response.json();
+                
+                let wordsHTML = '<div><strong>Words loaded:</strong> ' + data.count + '</div>';
+                data.words.forEach(word => {
+                    wordsHTML += `
+                        <div class="word-item">
+                            <strong>${word.pinyin}</strong> (${word.character}) - ${word.meaning} - <em>${word.tone}</em>
+                        </div>
+                    `;
+                });
+                
+                document.getElementById('wordsResult').innerHTML = wordsHTML;
+            } catch (error) {
+                document.getElementById('wordsResult').innerHTML = 
+                    `<div class="status error">Failed to load words: ${error.message}</div>`;
+            }
+        }
+
+        // Check API on load
+        checkAPI();
+    </script>
+</body>
+</html>
